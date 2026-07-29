@@ -198,3 +198,55 @@ Followed by a row of tool/brand logo images. No `alt` text is set on any of them
 **Copy fixes worth flagging**
 1. "Lunching 2026" → "Launching 2026"
 2. "A comlpete system" → "A complete system"
+
+---
+
+## 12. Build deviations — `/page-2`, appended 2026-07-29
+
+> **Everything above this line is the untouched 2026-07-28 extraction of the old live site.**
+> This section is an append only. It records where the Framer build at `/page-2` has since
+> departed from that extraction, so the two are never confused. Nothing above has been edited.
+
+### 3. Selected Works — titles re-split for the two-column layout
+
+The section became a two-column split (text left / media right). Each single long title was
+re-split into a **heading** plus a **support paragraph**.
+
+| # | Extracted title | On canvas now |
+|---|---|---|
+| 01 | From Runway to shopping in 24 Hours - Designing a Digital Fashion Week Experience. A comlpete system for Consumers and Brands `[sic]` | **H:** From Runway to shopping in 24 Hours<br>**S:** Designing a Digital Fashion Week Experience. A complete system for Consumers and Brands. |
+| 02 | From complexity to clarity: Designing a simpler account application experience for small entrepreneurs in India | **H:** From complexity to clarity<br>**S:** Designing a simpler account application experience for small entrepreneurs in India. |
+| 03 | OffersTree - a land marketplace designed for high intent users | **H:** OffersTree<br>**S:** A land marketplace designed for high intent users. |
+| 04 | How I built a complete scalable system for a group of seasoned property damage estimation professionals | **H:** A complete scalable system<br>**S:** Built for a group of seasoned property damage estimation professionals. |
+
+Cards **01–03 keep every original word** — the only changes are the two flagged typo fixes, a
+sentence-final period on each support line, and capitalising card 03's "a" now that it opens a
+sentence.
+
+⚠️ **Card 04 is the one genuine rewrite on the page.** "How I built" is dropped and "Built" added,
+because splitting it faithfully would leave the support line opening with "for". **Awaiting
+Vimal's sign-off** — either approve, or supply replacement wording.
+
+The status badges (`Launching 2026`, `Delivered`, `Shipped`, `Shipped`) and the `01`–`04` indices
+are unchanged.
+
+### 7. Made Alive with — tool names now exist
+
+The extraction notes: *"No `alt` text is set on any of them, so the tool names are not recoverable
+from the markup."* That is now **resolved by choice, not by discovery** — the section was rebuilt
+as the `OrbitAlive` stage and the eight tools were selected for this build:
+
+> Figma · Framer · Claude · Cursor · ChatGPT · Notion · Miro · After Effects
+
+The heading is **"Made alive with"** — lowercase "a", with **"alive"** set as the accent word.
+The extraction's "Made Alive with" capitalisation no longer matches.
+
+### 11. Inventory row superseded
+
+`| Made Alive with | Logo images | logos only, no text |` → the section is now a single component
+with a headline and eight named, hoverable tool chips.
+
+### Unchanged
+
+Sections 1, 2, 4, 5, 6, 8, 9 and 10 of the extraction still match the build. All external links in
+§10 are live on the page as extracted.
