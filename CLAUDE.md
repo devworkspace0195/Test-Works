@@ -2,7 +2,7 @@
 
 Working record for the premium landing page built for **vimalmukundan.com**, plus the durable reference a future session needs to pick this up cold.
 
-Last updated: 2026-07-29
+Last updated: 2026-07-30
 
 ---
 
@@ -14,8 +14,8 @@ It has been worked from two machines, so the path differs:
 
 | Machine | Path |
 |---|---|
-| macOS (original build) | `/Users/vimalmukundan/New Portfolio/Claude Framer MCP` |
-| Windows (2026-07-29 onward) | `d:\Work Landing Page` |
+| macOS (original build, and 2026-07-30 onward) | `/Users/vimalmukundan/New Portfolio/Claude Framer MCP` |
+| Windows (2026-07-29 only) | `d:\Work Landing Page` |
 
 | | |
 |---|---|
@@ -24,7 +24,8 @@ It has been worked from two machines, so the path differs:
 | Page built | `/page-2` — page node `CSLNZpKz6` |
 | Breakpoints | Desktop `wMBMlV0N7` (≥1200px) · Tablet `Vf9p1B2zF` (810–1199px) · Phone `JbirBYGhO` (≤809px) |
 | Content source | `content.md` in this folder — an extraction of the **old** live site, plus a §12 log of where the build has since diverged |
-| Status | **Built and deliberately NOT published.** Vimal publishes. Canvas structure, node ids and the publish build (0 errors / 0 warnings) are verified; the horizontal rail's pin-and-scroll interaction is **not** — see §9. |
+| Live URL | https://www.vimalmukundan.com/page-2 — **published** (was not, at original build time) |
+| Status | **Live, with two changes deployed but unpublished.** Vimal publishes. Canvas structure, node ids and the publish build (0 errors / 0 warnings) are verified; the horizontal rail's pin-and-scroll interaction is **not**. Pending publish: (1) the 2026-07-30 MorphField crash fix — production still serves the broken build; (2) the 2026-07-30 section 7 rework (constellation field, colour logos, motion overhaul — §7c). Both are in the code files only. See §8 and §9. |
 
 Other pages in the project (`/`, `/hisab`, `/sbc`, `/offerstree`, `/inspectionapp`, `/aruvi`, `/page`) are pre-existing and were **not** modified.
 
@@ -93,7 +94,7 @@ Nine sections, in order, as children of each breakpoint. Node ids are for the **
 | 4 | About | `M0WIbY7BI` | `about` | 3 × `WordReveal` — words brighten one-by-one, scroll-scrubbed |
 | 5 | Experience | `qNFDIHUkJ` | — | 5 rows cascade in (90ms stagger), indigo hover tint + 6px slide |
 | 6 | What Sets Me Apart | `UUizeXhkt` | — | **Pinned horizontal rail** (Mercury-style). 4 big board-letter cards in a row, each with a `DotField` canvas; desktop pins and scrolls sideways, touch/narrow swipes. **No card hover** — deliberately removed, the cards aren't links so hover advertised interactivity that doesn't exist; the dots carry the cursor response instead |
-| 7 | Made Alive with | `L4AbTkvyx` | — | **Full-bleed dark orbit stage** (Perplexity-inspired). 8 tool chips orbit an elliptical ring around the headline; the ring turns with scroll and keeps drifting when the page is still. Abstract imagery floats behind at depth. Whole scene is one component, `OrbitAlive` — see §6 |
+| 7 | Made Alive with | `L4AbTkvyx` | — | **Full-bleed dark orbit stage.** 8 tool chips in their real brand colours orbit an elliptical ring around the headline; the ring turns with scroll and keeps drifting when the page is still. A Mercury-style constellation fills the field behind them, densest in a band along the orbit path. Whole scene is one component, `OrbitAlive` — see §6. **No cursor reactivity** except the chip hover name |
 | 8 | Pet Project | `zZDNrIk2Z` | — | Card with pulsing "Ongoing" dot + floating ⛈️ emoji |
 | 9 | Let's talk | `k4gvd4jy7` | `contact` | Deep indigo, `LightBurst` canvas + **mode toggle**, character-stagger heading, glass CTA, footer |
 
@@ -110,6 +111,7 @@ Nine sections, in order, as children of each breakpoint. Node ids are for the **
 - Rail cards `z2yfdDlxM`, `NvVNr4GPL`, `tvgBrtnfV`, `r9J7EvTVh` — 820×560 desktop / 600×520 tablet / 300×420 phone.
 - `DotField` instances `KBlwkWGas` (neural), `pt_hjj3R8` (lattice), `wgULGefZ0` (compass), `fANVNmdWQ` (constellation) — absolute, `width/height 100%`, `zIndex 0`; card text is `zIndex 1`.
 - Orbit stage instance `YCU3G_zxK` — the **only** child of section 7. `width/height 100%`. Section is fixed-height (880 / 680 / 540) with `fill="#08080C"`, `padding="0px"`, `overflow="clip"`. The old `Label` (`SsztMzSe9`) and `Logo Ticker` (`MlJBpPHxI`) nodes were deleted — the headline now lives *inside* the component so back-half chips can render behind it and front-half chips in front.
+  All three breakpoint instances (`YCU3G_zxK`, `Vf9p1B2zFYCU3G_zxK`, `JbirBYGhOYCU3G_zxK`) resolve every control from the component's defaults — **no stored per-instance overrides**, so changing a default in code is enough. Verified 2026-07-30; re-check with `serializeNodes` before assuming it still holds.
 
 ### Links
 
@@ -166,36 +168,43 @@ Reference in DSL as `var(--token-<id>)`.
 | 03 OffersTree | `https://framerusercontent.com/images/6f9yO2fdgvt0FNt1ozlOrwnxb1k.png` |
 | 04 Inspection tool | `https://framerusercontent.com/images/4LCqh6mOifRiWgzorW6HewU208.jpg` |
 
-### Section 7 assets — all sourced 2026-07-29, all verified 200
+### Section 7 assets — logos re-sourced in colour 2026-07-30, all verified 200
 
-**Tool logos.** Inlined as `currentColor` paths inside `OrbitAlive.tsx`, normalised to a 24-unit
-viewBox. No runtime network dependency. Framer's `Logos` icon set is no longer used anywhere.
+**Tool logos.** Real brand marks, in colour. Each path carries its own `fill`, so multi-colour
+marks render properly instead of collapsing to a silhouette — `Glyph.paths` is
+`{ d, fill }[]`, **not** `string[]`, and the `<svg>` no longer sets `fill="currentColor"`.
+Inlined inside `OrbitAlive.tsx`; no runtime network dependency. Framer's `Logos` icon set is
+still unused.
 
-| Tool | Source |
-|---|---|
-| Figma · Framer · Claude · Cursor · Notion · Miro | `https://cdn.simpleicons.org/<slug>/white` — single path, drop-in |
-| ChatGPT | `https://svgl.app/library/openai.svg` — single path, 256×260 viewBox |
-| After Effects | `https://svgl.app/library/after-effects.svg` — the `#00005B` tile is **discarded**, only the "Ae" glyph is kept, viewBox squared to `8.3 6.8 64 64` so it optically matches the square marks |
+Where a brand publishes a dark-background variant, **that** is the one used — the light variants
+are invisible on `#08080C`.
 
-> `openai`, `chatgpt`, `adobe*`, `spline`, `protopie` and `midjourney` are all **404 on
-> simpleicons** (trademark removals). Don't burn time retrying them — use svgl.
-
-**Abstract imagery.** Five dark-field Unsplash photos, each with a luminous element so they
-dissolve into the backdrop instead of sitting on it as hard rectangles. Exposed as
-`ControlType.ResponsiveImage` props, so any of them can be swapped from Framer's UI without
-touching code.
-
-| # | Unsplash id | Subject |
+| Tool | Source | Fills · viewBox |
 |---|---|---|
-| 1 | `photo-1614471013587-89da23ae73b4` | violet flowing light |
-| 2 | `photo-1658660854207-8886b1d69bb8` | dark blue/purple fluid silk |
-| 3 | `photo-1701926948435-9e964c90df3c` | prismatic refraction |
-| 4 | `photo-1687844599821-e0eceea6f6a1` | indigo long-exposure streaks |
-| 5 | `photo-1574281193679-789c4602b15c` | blue/magenta ink marbling |
+| Figma | `svgl.app/library/figma.svg` | 5 paths `#0ACF83 #A259FF #F24E1E #FF7262 #1ABCFE` · `0 0 54 80` |
+| Framer | `svgl.app/library/framer_dark.svg` | `#FFFFFF` · `0 0 256 384` |
+| Claude | `svgl.app/library/claude-ai-icon.svg` | `#D97757` · `0 0 256 257` |
+| Cursor | `svgl.app/library/cursor_dark.svg` | `#EDECEC` · `0 0 466.73 532.09` |
+| ChatGPT | `svgl.app/library/openai_dark.svg` | `#FFFFFF` · `0 0 256 260` |
+| Notion | `svgl.app/library/notion.svg` | `#FFFFFF` + `#000000` · `0 0 256 268` — its real white-tile mark |
+| Miro | `cdn.simpleicons.org/miro` | `#FFD02F` · `0 0 24 24` — the yellow dark-bg mark, not simpleicons' `#050038` |
+| After Effects | `svgl.app/library/after-effects.svg` | `#00005B` tile + 2×`#9999FF` glyph · `0 0 83 80` — the tile is **kept**, it is part of the real logo |
 
-To source replacements: `WebFetch` an Unsplash search page for short ids, then
-`curl -sIL "https://unsplash.com/photos/<shortid>/download?w=1000"` and follow the redirect to
-the permanent `images.unsplash.com/photo-<longid>` URL. Some short ids 403 — skip those.
+Non-square viewBoxes are fine: the chip `<svg>` uses `preserveAspectRatio="xMidYMid meet"` in a
+square box, so every mark optically matches without hand-squaring viewBoxes.
+
+> `openai`, `cursor`, `miro`, `claude`, `adobe*`, `spline`, `protopie` and `midjourney` are all
+> **404 on simpleicons** (trademark removals) — and `svgl.app/library/{claude,cursor,miro}.svg`
+> 404 too. Use `https://api.svgl.app?search=<name>` to find the real slug; it returns
+> `route.light` / `route.dark` when a brand has both. Miro is not on svgl at all.
+
+**Brand-tinted chip glass.** Cursor and OpenAI are officially monochrome, so their true mark on
+a dark field is white. Rather than falsify two logos, each tool's `tint` colours the *chip* —
+its glass gradient and border — so all eight read as branded. `tint` is no longer a hover glow.
+
+**Abstract imagery: removed.** The five dark Unsplash photos and the whole `FloatCard` layer
+were deleted 2026-07-30. Mercury's stage is dots and type only, and the photos carried the
+pendulum keyframe that made the section read bouncy. There is no `images` prop any more.
 
 ---
 
@@ -210,13 +219,39 @@ Six custom React components and one code override were written for this build. M
 | `MagneticPill.tsx` | `codeFile/Zbj0zEu` | Pill label/button magnetically pulled toward the cursor, springs back on leave. Variants: outline / fill / glass. Used for hero tags, "3 more experiences", pet-project link, and the email CTA. |
 | `WordReveal.tsx` | `codeFile/kwd9p1G` | Scroll-scrubbed paragraph — words go dim → ink as the block passes through the viewport. Used for the three About paragraphs. |
 | `DotField.tsx` | `codeFile/L8MT2SC` | One dot field per "What Sets Me Apart" card. Same particle + cursor-repel physics as `MorphField` but **settles to a single shape** instead of cycling, so the hero keeps the only morph on the page. Shapes: `neural` / `lattice` / `compass` / `constellation`. Pauses via `IntersectionObserver`. |
-| `OrbitAlive.tsx` | `codeFile/W8Cervt` | The whole of section 7 — backdrop bloom, dust, floating imagery, ring, 8 tool chips **and** the headline. **DOM + framer-motion, not canvas** (see below). Ring angle = a constant idle drift plus scroll progress; chips are only ever *translated*, never rotated, so they stay upright and `depth = (sin θ + 1)/2` alone drives scale, opacity, blur and z-index. Hover slows the orbit to ~0.18× and names the tool. |
+| `OrbitAlive.tsx` | `codeFile/W8Cervt` | The whole of section 7 — backdrop bloom, constellation field, ring, 8 tool chips **and** the headline. **DOM + framer-motion** (see below). Ring angle = a constant idle drift plus scroll progress; chips are only ever *translated*, never rotated, so they stay upright and `depth = (sin θ + 1)/2` alone drives scale, opacity, blur and z-index. Hover reveals the tool's name and nothing else. |
 
-**Why `OrbitAlive` is DOM rather than canvas.** It needs crisp SVG logos, hoverable chips and
-real `<img>` elements — none of which canvas gives you. The useful side effect: canvas
-components never paint in Framer's server-side screenshots (§8), but a DOM component does, so
-editor screenshots are real verification here. **A blank screenshot of section 7 is a genuine
-bug**, unlike the hero and finale.
+**Why `OrbitAlive` is DOM rather than canvas.** It needs crisp SVG logos and hoverable chips —
+neither of which canvas gives you. The useful side effect: canvas components never paint in
+Framer's server-side screenshots (§8), but a DOM component does, so editor screenshots are real
+verification here. **A blank screenshot of section 7 is a genuine bug**, unlike the hero and
+finale.
+
+**The one canvas inside it — `StarField` — has an SVG fallback for exactly that reason.** Live,
+it is a `<canvas>`: 1000+ animated dots as DOM nodes would thrash compositing, and canvas gives
+the sub-pixel radii that keep the dots small and soft. Under `useIsStaticRenderer()` (the editor
+canvas *and* server screenshots) it renders inline `<circle>` elements instead — subsampled to
+~700 so the editor stays responsive. Both paths share one seeded `mulberry32`, so they agree.
+**Don't "simplify" this to canvas-only** — that silently breaks screenshot verification for the
+whole section.
+
+Field shape: dot count is area-derived (`clamp(round(w·h/950)·dotIntensity, 220, 2600)`, never
+fixed — §8), and placement is rejection-sampled against a Gaussian band peaked on the orbit
+(`u = hypot((x−cx)/rx, (y−cy)/ry)`, peak at `u = 1`, σ 0.55) times a rectangular edge fade. Alpha
+tracks the same weight, so the band is brighter and the periphery fainter. Measured across
+five breakpoints: exact target counts, 0 out-of-bounds points, ~56% of dots in the ring band vs
+~3% in the clear centre where the headline sits.
+
+**Motion rules for this component.** These are the fix for "bouncy and tacky" — do not regress:
+
+1. **No `useSpring` anywhere.** Springs overshoot; that is the bounce. The imports from
+   `framer-motion` are exactly `motion, useAnimationFrame, useMotionValue, useScroll,
+   useTransform` — if `useSpring` reappears in that list, the fix has been undone.
+2. **No CSS keyframes, ever `alternate`.** `animation-direction: alternate` decelerates to a
+   full stop and reverses, which reads as a bounce at each extreme. All continuous motion is
+   rAF + sine phase, so it never stops and never reverses.
+3. **Entrances use `EASE = [0.33, 0, 0.2, 1]`** with long durations and small travel — not the
+   old expo-out `[0.22, 1, 0.36, 1]`, which covers most of its distance in the first third.
 
 **Geometry is derived, never hard-coded per breakpoint.** `geometryFor(width, height)` ramps
 `rx`, `ry`, chip size, headline size, card scale and which card slots are used off the *measured*
@@ -238,9 +273,16 @@ multipliers. This is deliberate — the hero bug in §8 was caused by exactly th
 ```js
 const file = await framer.getCodeFile("MorphField.tsx")   // by path, or "codeFile/JHj6xm3"
 await file.setFileContent(updatedSource)
+
+const after = await framer.getCodeFile("MorphField.tsx")
+console.log(after.exports, await after.typecheck(), await after.lint())
 ```
 
 `framer.setFileContent(...)` at the top level **does not exist** — it must be called on the `CodeFile` instance. Always confirm the returned `exports` still lists the component afterwards (a compile break shows up as a missing export).
+
+A `CodeFile` also exposes **`typecheck()` and `lint()`** — both return `[]` when clean. Use them; they are far faster than a publish-preview round trip and catch real type errors. There is no `getFileContent()` — the current source is the `content` property.
+
+> One known benign diagnostic: `textWrap` is rejected by React's CSS types (`error 2353`). Cast the style object with `as React.CSSProperties` rather than dropping the property.
 
 ### Verifying motion without publishing
 
@@ -260,16 +302,37 @@ point a local HTML harness at it with an import map, and drive it in a real brow
 The harness needs an import map for `react`, `react/jsx-runtime`, `react-dom/client` and
 `framer-motion` (esm.sh works), plus a 3-line local shim for `framer` exporting
 `addPropertyControls`, `ControlType` and `useIsStaticRenderer`. Wrap the component in tall
-spacers so `useScroll` has somewhere to travel. This is how the orbit was confirmed to sweep
-~281° across a scroll pass, to keep drifting when idle, and to drop to 0°/s under
-`prefers-reduced-motion`.
+spacers so `useScroll` has somewhere to travel. Serve the directory with
+`python3 -m http.server` and drive it with **Playwright** (`npm i playwright`, Chromium) — that
+is more reliable than the `browse` daemon, which does not survive separate CLI invocations.
 
-Two traps: the `browse` daemon does not reliably survive separate CLI invocations, so have the
-**page measure itself** and append a `#result-ready` marker, then use one `chain` run
-(`goto` → `wait #result-ready` → `text`). And **headless screenshots silently drop any layer
-using CSS `filter`** — chips, headline and cards all vanished from captures while
-`getBoundingClientRect` and computed opacity proved them visible and hover still hit them.
-Trust Framer's own screenshot service for visuals; use the harness for behaviour.
+Measurement technique that actually worked (2026-07-30):
+
+- **Take radii from the DOM, not from samples.** Recovering the orbit angle needs `rx`/`ry`;
+  read them straight off `#stage svg ellipse`. Deriving them from `max(|x|)` over a short arc
+  under-estimates both and produces wildly wrong angles.
+- **Timestamp inside the page.** `page.evaluate` round-trips are hundreds of ms and vary, so a
+  Node-side `waitForTimeout` loop reported the drift rate 3× too fast. Sample with
+  `performance.now()` in one in-page loop and return the whole trace.
+- **Use the image centroid to judge field motion.** Counting lit sub-pixels reports ~12% churn
+  per 100ms — that is antialiasing flicker from sub-0.1px movement, not visible motion. The
+  brightness-weighted centroid is noise-robust: it showed 2.5px of travel over 5s.
+- **Prove "no cursor response" by recording listeners.** Monkeypatch
+  `EventTarget.prototype.addEventListener` *before* the module loads and capture
+  `new Error().stack` at each registration, then attribute by stack. This showed the only
+  pointer listeners come from framer-motion's baseline gesture plumbing on `motion.div`, with
+  none attributable to `OrbitAlive` itself.
+
+Confirmed this way after the 2026-07-30 rework: idle drift **0.0547 rad/s** (target 0.055; one
+revolution per 115s) with **0 direction reversals** across 24 samples, scroll sweep **~91°**
+(target 92°), field centroid travelling **2.5px per 5s**, hover fading the name label in over
+0.5s, and `prefers-reduced-motion` giving **0px** of chip movement with the canvas replaced by
+623 static SVG dots.
+
+One more trap: **headless screenshots silently drop any layer using CSS `filter`** — chips and
+headline vanished from captures while `getBoundingClientRect` and computed opacity proved them
+visible and hover still hit them. Trust Framer's own screenshot service for visuals; use the
+harness for behaviour.
 
 ---
 
@@ -354,6 +417,56 @@ Verified: both code files compile (`framer.agent.publish {"action":"preview"}` �
 
 ---
 
+## 7c. Session log — 2026-07-30 (macOS, back on the original path)
+
+Reworked **section 7 only**. Nothing else on the page was touched.
+
+### Prompts, in order
+
+1. *(Mercury `/command` hero screenshot attached — white dots on near-black)* > "the orbit stage component, which is essentially my tool stack… I want to switch it to the light color theme, meaning I don't want the black block there. The background should be white… the orbit also can have the constellation effect, the dots effect, but make the dots smoother. It has to be gradual. It doesn't have to respond to the mouse cursor… Keep the particle intensity a little higher. Make the dots a little smaller… Also keep the logos of the tools as the original logo, meaning it should be the colored one, not icons that are used now, not white icons."
+
+2. *(mid-plan)* > "show the names on hover. keep that" — narrowing "no cursor response": the chip hover label survives.
+
+3. *(rejecting the completed light-theme plan)* > "I have a change of mind: keep the color tone black itself and keep the dots white, just like in Mercury… You can see the pace and the way these dots move in Mercury. It's very slow and gradual. Now, on our website, it's very bouncy and looks very tacky. I want it to be more floating, with a gradual ease-in pace. https://mercury.com/command"
+
+### The reversal, and what survived it
+
+A complete light-theme plan was written and approved-adjacent before prompt 3 reversed it. **The dark tone stays.** What carried over unchanged: colour logos, the constellation field, no cursor reactivity, hover names, and removing the floating imagery. What changed: the field is white-on-black rather than ink-on-white, and the **motion overhaul became the centre of the work** rather than a side-effect.
+
+Worth knowing: the light-theme version had a coherent rationale (it would have restored design rule §3.4, *light page → deep-indigo finale*). It was rejected on look, not logic. Don't re-propose it.
+
+### Decisions taken at each fork
+
+**Imagery** — removed outright, over keeping it calmer. Mercury's stage is dots and type only, and the five photos carried the `oa-float` pendulum keyframe that was part of the bounce.
+
+**Monochrome brands** — Cursor and OpenAI have no colour mark; their real dark-background logo *is* white. Chose **brand-tinted chip glass** over accepting two white chips, and over inventing colours for them (which would have shipped technically wrong logos).
+
+**Dot distribution** — denser in a band along the orbit, over an even centre-weighted nebula. The band reinforces the ring and leaves the headline clear air; a centre-weighted cloud would have fought the type.
+
+**Canvas + SVG fallback** — over canvas-only (breaks screenshot verification for the whole section) and over SVG-only (1800 animated DOM nodes).
+
+### Build order
+
+1. Logo paths fetched from svgl/simpleicons and machine-extracted into the `{ d, fill }[]` map — no hand transcription.
+2. Component rewritten: `StarField` added, `FloatCard` / dust / tilt / springs / keyframes deleted, motion re-eased, chip glass re-tinted.
+3. **Star-field maths asserted in node before deploying** — exact target counts at 5 breakpoints, 0 out-of-bounds points, band/centre distribution measured. Same discipline as `DotField` in §7b.
+4. `esbuild` bundle check, then deploy, then `typecheck()` + `lint()` (both `[]`).
+5. Screenshots at all three breakpoints; Playwright harness for motion.
+
+### Verified
+
+Compile clean (`typecheck` `[]`, `lint` `[]`, publish preview `status: ready`, **0 errors / 0 warnings**); export intact; all three breakpoint instances resolve from component defaults with **no stale `images` / `cursorTilt` overrides** and no divergent replica values; section fill untouched at `#08080C`; layout, colour logos, tinted glass and the dot field confirmed by screenshot at all three breakpoints.
+
+Motion measured in a real browser — numbers in §6. Everything hit target: drift 0.0547 rad/s with **0 direction reversals**, sweep ~91°, field centroid 2.5px per 5s, reduced-motion 0px.
+
+**Deployed to the code file, not published.** The live site still shows the old dark stage with white glyphs and the pendulum float. This change is queued behind — and will publish together with — the MorphField crash fix from earlier the same day (§8, §9).
+
+### Not verified
+
+Only what a real published page can show: how the constellation reads against the section's neighbours at full page scale, and whether the After Effects navy tile sits well beside seven flatter marks. Both are look-and-feel calls for Vimal after publish, not correctness gaps.
+
+---
+
 ## 8. Bugs and fixes
 
 ### Reported by Vimal
@@ -389,6 +502,49 @@ Two secondary fixes landed with it:
 
 **Rules for any future scroll-driven code here:** never listen on `window`; prefer a rAF loop over listeners entirely; always `forwardRef` in an override; never trust `scrollWidth` on first paint.
 
+> **"The particle/dot effect on the hero is not showing up on the live website. On devices with smaller width, the dots appear."** *(2026-07-30, reported against the published site)*
+
+⚠️ **This is a second, independent cause of the same symptom — not a regression of the density/ribbon fix above.** That fix is present and working in the published bundle (`(i * 7919 + strand * 37) % count` and the area-scaled particle count were both verified live). Do not re-open that investigation.
+
+The published page threw once per load, inside the MorphField frame loop:
+
+```
+TypeError: Cannot read properties of undefined (reading '0')
+  at k (…/gvL2Cqzrm….De1H7hxu.mjs:1:20432)   → project(shapePoints[from][i % count])
+```
+
+It threw on `i === 0`, the **first** particle, so `shapePoints[from]` itself was `undefined` — the shape index was out of range:
+
+```ts
+const start = performance.now()          // captured when the effect runs
+const t     = (now - start) / 1000       // `now` = the rAF timestamp
+const idx   = Math.floor((t % total) / cycle)   // t < 0  ⇒  idx === -1
+```
+
+**A rAF callback receives its frame's start time, which routinely precedes the `performance.now()` captured when the callback was scheduled.** Measured on the live page: 194/308, 202/241 and 202/333 callbacks ran backwards, worst case −102 ms. Any negative delta at all — even −0.1 ms — gives `idx === -1` and `SHAPES[-1] === undefined`.
+
+Two things turned one bad frame into a permanently blank hero:
+1. `ctx.clearRect(...)` runs *before* the particle loop, so the canvas is wiped first.
+2. `raf = requestAnimationFrame(frame)` was the **last statement** in `frame`, so the throw meant the loop was never rescheduled — and MorphField, unlike `DotField`, had no `IntersectionObserver` to restart it. Nothing ever did.
+
+**It was never actually width-dependent** — it is a race desktop loses more often. Measured painted pixels on the live hero canvas: three reloads at 1512×900 gave 210,615 / **0** / 207,972; 810 gave 92,380; 390 gave **0**. Ruled out along the way: exactly one `MorphField` instance exists in the published DOM with identical props at every breakpoint (`dotColor rgb(160,160,182)`, `density 520`, `interactive true`), identical CSS with no media-query variants, and a correctly sized canvas (3024×1800 at 1512 CSS px, dpr 2).
+
+**Fix applied** (`MorphField.tsx`, redeployed 2026-07-30):
+
+- `const t = Math.max(0, (now - start) / 1000)` — clamp elapsed time.
+- `idx` normalised with `((Math.floor(local / cycle) % SHAPES.length) + SHAPES.length) % SHAPES.length`, so no future arithmetic change can index outside `SHAPES`.
+- The frame body moved into `draw(now)`; `frame` wraps it in `try { … } finally { … requestAnimationFrame(frame) }`, so a throw now costs one frame instead of the animation. Plus an early bail on `!count || !shapePoints.length`.
+- `IntersectionObserver` (`rootMargin: "200px"`, `!raf` re-entry guard) mirroring `DotField` — pauses the loop off-screen and gives it a self-heal restart. `io.disconnect()` added to the cleanup.
+- Cursor physics, morph timings, shape generators, particle-count scaling, colours, alphas, reduced-motion/static paths and property controls all untouched.
+
+Verified before deploying by bundling the pre-fix and post-fix components and running both in headless Chrome under a harness that forces every rAF callback to receive `performance.now() - 50`: pre-fix went blank with this exact TypeError **3/3 runs**; post-fix painted with zero errors **4/4 runs**. Then `framer.agent.publish {"action":"preview"}` → `ready`, 0 errors, 0 warnings, one change (`/page-2` updated).
+
+**Rules for any future canvas/rAF code here:**
+- **Never feed `now - start` into an array index without clamping.** rAF timestamps can precede the `performance.now()` you captured when scheduling. Normalise computed indices with a double modulo as well.
+- **Always reschedule the next frame in a `finally`.** A loop whose `requestAnimationFrame` is the last statement dies permanently on its first throw — and with `clearRect` at the top of the frame, it dies *blank*, which looks like a layout or CSS bug and sends you to the wrong place.
+- **Give every canvas loop an `IntersectionObserver` restart.** It pauses off-screen work and doubles as the only path back from a stalled loop. `DotField` had one and self-healed; `MorphField` did not and stayed dead.
+- `LightBurst` uses elapsed time only inside `Math.sin(...)`, where negative values are harmless, and `DotField` does no time-based indexing — MorphField was the only component affected.
+
 ### Hit during the build
 
 | Issue | Resolution |
@@ -410,6 +566,7 @@ Two secondary fixes landed with it:
 | Exec sandbox rejected `components/OrbitAlive.tsx` | `framer.agent exec`'s `fs` is sandboxed and, on Windows, **relative paths and `/tmp` both fail** (`/tmp` resolves to `D:\tmp`). Use absolute paths: `fs.readFileSync("d:/Work Landing Page/components/OrbitAlive.tsx", "utf8")` |
 | `framer.agent.readProject` rejected `{ queries: [...] }` | It takes the array directly: `readProject([{ type: "screenshot", id: "<node>" }], { pagePath })`. The screenshot query keys off `id`, not `nodeIds` |
 | Virtual rich-text ids invalidated **mid-batch** | `SET v:<node>:0:0 text="…"` failed with "no longer exists in `<node>`" because an earlier `MOVE` in the **same** `applyChanges` call had reparented the owning node. Re-reading showed the id was perfectly valid afterwards. Do copy edits in a **separate** call from any structural `MOVE`, or use `framer.agent.replaceText` (which is the documented tool for in-place copy edits anyway) |
+| Section 7 read "bouncy and tacky" | Two causes, both structural rather than tuning. **`useSpring` overshoots by definition** — there were four (chip hover lift, orbit slowdown, bloom, cursor tilt). And **`animation-direction: alternate`** decelerates to a full stop and reverses, so `oa-float` and `oa-tw` bounced at every extreme. Fixed by deleting all four springs and both keyframes: continuous motion is now rAF + sine phase (never stops, never reverses), and entrances use `[0.33, 0, 0.2, 1]` over ~1.5s with small travel instead of expo-out `[0.22, 1, 0.36, 1]` over 0.5s with a `scale 0.5 → 1` pop. Objective regression test: `useSpring` must not appear in the `framer-motion` import list, and `@keyframes` must not appear at all |
 | A replica silently kept its own overridden value | Converting the tiles grid to a horizontal row worked on desktop and tablet but phone still rendered a vertical stack: the phone replica carried its own `stackDirection="vertical"` from the original 2×2 build, so it never inherited the primary's change. **When changing a layout attribute, check every replica for a pre-existing override of that same attribute** — inheritance only applies where the replica hasn't overridden |
 
 ---
@@ -420,7 +577,10 @@ Two secondary fixes landed with it:
 - **Unused styles:** `Ink Faint` token and the `Display XL` preset are defined but not referenced. Keep or prune deliberately. (`Body 2` is now in use — the Selected Works support paragraphs.)
 - **The rail's pin behaviour has never been driven in a browser.** Staging is disabled on this project, so there is no preview URL and server screenshots run neither code components nor overrides. Everything about `withHorizontalRail` is verified by compile + structure only. Confirm in Framer Preview at ≥1000px — the section should pin, cards should travel 1:1 with scroll, the counter should run 01→04, and the pin should release cleanly after card 04. On the editor canvas it deliberately renders as a flat swipe row; that is not a bug.
 - **Card 04's copy was rewritten, not just re-split.** "How I built a complete scalable system for a group of…" → "A complete scalable system" + "Built for a group of…". The only wording departure from `content.md` on the whole page (see §3 and `content.md` §12). Needs Vimal's sign-off, or a replacement phrasing.
-- **Page rhythm is now dark → white → indigo.** Section 7 is full-bleed dark (Vimal's call, over an inset-panel alternative). It uses a *cosmic near-black* `#08080C` deliberately distinct from the finale's deep indigo `#1E1B4B`, so they read as two different moments rather than a repeat, and both edges are hard (film-frame). If it ever reads choppy in preview, the cheap fix is darkening Pet Project (section 8) too — that's a separate design call, not a defect.
-- **Section 7 imagery is Unsplash-hosted.** The five URLs are hotlinked from `images.unsplash.com` rather than uploaded to `framerusercontent`. They're stable and verified, but if Vimal ever wants everything on Framer's CDN, re-upload and repoint the five `images` props.
-- **Not published.** The page lives in the editor only. Publishing is Vimal's call — use `framer.agent.publish` with `{"action":"preview"}` first, and never publish unprompted.
+- **Page rhythm is now dark → white → indigo.** Section 7 is full-bleed dark (Vimal's call, reaffirmed on 2026-07-30 after a light-theme version was planned and then reversed — see §7c). It uses a *cosmic near-black* `#08080C` deliberately distinct from the finale's deep indigo `#1E1B4B`, so they read as two different moments rather than a repeat, and both edges are hard (film-frame). If it ever reads choppy in preview, the cheap fix is darkening Pet Project (section 8) too — that's a separate design call, not a defect.
+- **The section 7 accent word no longer matches the heading.** Vimal changed the heading to "My toolstack" while `accentWord` is still `alive`, so nothing renders in Fraunces italic there. Harmless, but setting Accent to `toolstack` (or another word in the new heading) would restore the serif accent that every other section heading carries.
+- **After Effects is the only chip with a solid dark tile.** `#00005B` is genuinely part of its logo, so it stays, but it reads heavier than the other seven. If it ever looks like a hole, the fallback is keeping only the `#9999FF` "Ae" glyph.
+- **⚠️ The MorphField fix is deployed but NOT published.** As of 2026-07-30 the hero crash fix (§8) sits in the code file only; production still serves the broken build until Vimal hits Publish. `framer.agent.publish {"action":"preview"}` reports ready / 0 errors / 0 warnings with one change (`/page-2` updated). After publishing, re-verify against the live URL: reload **at least 5 times at 1512×900** (a single green run proves nothing — one of the three original diagnostic runs was green on the broken build), plus one run each at 1280, 1000, 810 and 390. Pass = zero `Runtime.exceptionThrown` from the MorphField chunk and non-zero painted pixels (~3–4% coverage) on *every* run.
+- **⚠️ The section 7 rework is deployed but NOT published.** As of 2026-07-30 the constellation field, colour logos and motion overhaul (§7c) sit in the code file alongside the MorphField fix; both go live on the same Publish. After publishing, check section 7 on the live page at desktop / tablet / phone: dots present and drifting slowly, all eight logos in colour, chip glass tinted, hover naming the tool, and **nothing bouncing** — the orbit should take ~2 minutes per revolution.
+- **Publishing is Vimal's call.** Always `framer.agent.publish {"action":"preview"}` first — it does not publish, it returns diagnostics plus a `confirmationHash`; publishing needs a separate `{"action":"confirm_publish", …}`. Never publish unprompted. Note `stagingEnabled: false` / `publishTarget: "production"`, so the only target is the live site.
 - **Pre-existing pages untouched.** Any future work should stay scoped to `/page-2` unless asked otherwise.
