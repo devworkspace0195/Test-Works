@@ -249,6 +249,10 @@ function geometryFor(w: number, h: number, chipScale: number): Geometry {
 interface OrbitAliveProps {
     heading: string
     accentWord: string
+    font: React.CSSProperties
+    titleScale: number
+    titleLeading: number
+    titleTracking: string
     tools: Tool[]
     bgColor: string
     bloomColor: string
@@ -288,6 +292,10 @@ export default function OrbitAlive(props: OrbitAliveProps) {
     const {
         heading = "Made alive with",
         accentWord = "alive",
+        font,
+        titleScale = 1,
+        titleLeading = 1.15,
+        titleTracking = "-0.01em",
         tools = DEFAULT_TOOLS,
         bgColor = "#08080C",
         bloomColor = "#4F46E5",
@@ -393,6 +401,17 @@ export default function OrbitAlive(props: OrbitAliveProps) {
     const accent = String(accentWord || "")
         .trim()
         .toLowerCase()
+
+    // The Font control can carry fontSize/lineHeight/letterSpacing if it is
+    // ever switched to "extended". Strip them so the derived ramp stays the
+    // only source of size — geometry here is derived, never hard-coded per
+    // breakpoint, and a stray fontSize in the spread would silently defeat it.
+    const {
+        fontSize: _ignoredSize,
+        lineHeight: _ignoredLeading,
+        letterSpacing: _ignoredTracking,
+        ...fontRest
+    } = (font || {}) as React.CSSProperties
 
     return (
         <div
@@ -503,13 +522,18 @@ export default function OrbitAlive(props: OrbitAliveProps) {
                         margin: 0,
                         maxWidth: geo.titleMax,
                         textAlign: "center",
-                        fontFamily: "'Clash Display', 'Archivo', sans-serif",
-                        fontWeight: 600,
-                        fontSize: geo.title,
-                        lineHeight: 1.03,
-                        letterSpacing: "-0.03em",
+                        // Display M's face (Tobias TRIAL Light 300). The Font
+                        // control in the property panel overrides this.
+                        fontFamily: "'Tobias TRIAL', Georgia, serif",
+                        fontWeight: 300,
                         color: "#FFFFFF",
                         textWrap: "balance",
+                        ...fontRest,
+                        // Size stays on the derived ramp so it can never be
+                        // hard-coded per breakpoint; Title Size scales it.
+                        fontSize: geo.title * titleScale,
+                        lineHeight: titleLeading,
+                        letterSpacing: titleTracking,
                     } as React.CSSProperties}
                 >
                     {words.map((w, i) => {
@@ -1062,6 +1086,35 @@ addPropertyControls(OrbitAlive, {
         title: "Accent",
         defaultValue: "alive",
         description: "Word set in Fraunces italic",
+    },
+    font: {
+        type: ControlType.Font,
+        title: "Font",
+        controls: "basic",
+        defaultFontType: "serif",
+        description: "Headline typeface — defaults to Display M's Tobias TRIAL Light",
+    },
+    titleScale: {
+        type: ControlType.Number,
+        title: "Title Size",
+        defaultValue: 1,
+        min: 0.3,
+        max: 2,
+        step: 0.01,
+        description: "Multiplies the derived size (32px narrow → 78px wide)",
+    },
+    titleLeading: {
+        type: ControlType.Number,
+        title: "Leading",
+        defaultValue: 1.15,
+        min: 0.9,
+        max: 2,
+        step: 0.01,
+    },
+    titleTracking: {
+        type: ControlType.String,
+        title: "Tracking",
+        defaultValue: "-0.01em",
     },
     tools: {
         type: ControlType.Array,

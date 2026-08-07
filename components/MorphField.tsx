@@ -3,10 +3,13 @@ import { addPropertyControls, ControlType, useIsStaticRenderer } from "framer"
 
 interface MorphFieldProps {
     dotColor: string
+    iconColor: string
     density: number
     dotSize: number
     ambient: number
     scale: number
+    spread: number
+    offsetY: number
     form: number
     hold: number
     disperse: number
@@ -14,6 +17,7 @@ interface MorphFieldProps {
     crisp: boolean
     band: number
     fade: number
+    burst: number
     interactive: boolean
     style?: React.CSSProperties
 }
@@ -32,32 +36,69 @@ interface Particle {
     freq: number
     amp: number
     alpha: number
+    /** band depth this dot falls back to whenever it is not forming an icon */
+    bg: number
     shape: boolean
 }
 
+interface Icon {
+    paths: string[]
+    /** full band width in 24-box units; overrides BAND_UNITS for this icon */
+    band?: number
+}
+
 /**
- * The four designer-tool icons the field cycles through, as SVG subpaths in a
- * 24×24 box. These are outline icons, so the dots sit on the outline itself.
+ * Full band width, in 24-box units, that icon dots scatter across. At the
+ * shipped scale this lands ~31px wide on a desktop hero, matching the
+ * reference. The `spread` control multiplies it.
  */
-const ICONS: string[][] = [
+const BAND_UNITS = 1.3
+
+/**
+ * The seven icons the field cycles through, as SVG subpaths in a 24×24 box.
+ * Dots do not sit *on* these paths — they scatter in a gaussian band either
+ * side of them (see sampleIcon), which is what gives each glyph width and a
+ * dense core rather than reading as a drawn hairline.
+ */
+const ICONS: Icon[] = [
     // four-point sparkle
-    [
-        "M 12 1.2 Q 13.15 9.05 21.6 12 Q 13.15 14.95 12 22.8 Q 10.85 14.95 2.4 12 Q 10.85 9.05 12 1.2 Z",
-    ],
+    {
+        paths: [
+            "M 12 1.2 Q 13.15 9.05 21.6 12 Q 13.15 14.95 12 22.8 Q 10.85 14.95 2.4 12 Q 10.85 9.05 12 1.2 Z",
+        ],
+    },
     // cursor / pointer arrow
-    ["M 21.2 3.0 L 2.2 9.6 L 9.9 13.3 L 13.7 21.6 Z"],
+    { paths: ["M 21.2 3.0 L 2.2 9.6 L 9.9 13.3 L 13.7 21.6 Z"] },
     // </>
-    [
-        "M 9.4 5.0 L 2.0 12 L 9.4 19.0",
-        "M 14.6 4.2 L 10.2 19.8",
-        "M 15.4 5.0 L 22.8 12 L 15.4 19.0",
-    ],
-    // comment bubble with a needle and hub
-    [
-        "M 19.78 17.45 A 9.5 9.5 0 1 0 16.31 20.46 L 22.7 22.7 Z",
-        "M 5.6 5.6 L 10.8 10.8",
-        "M 13.25 12 A 1.25 1.25 0 1 1 10.75 12 A 1.25 1.25 0 1 1 13.25 12 Z",
-    ],
+    {
+        paths: [
+            "M 9.4 5.0 L 2.0 12 L 9.4 19.0",
+            "M 14.6 4.2 L 10.2 19.8",
+            "M 15.4 5.0 L 22.8 12 L 15.4 19.0",
+        ],
+    },
+    // heart
+    {
+        paths: [
+            "M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z",
+        ],
+    },
+    // curly braces
+    {
+        paths: [
+            "M8 3H7a2 2 0 0 0-2 2v5a2 2 0 0 1-2 2 2 2 0 0 1 2 2v5c0 1.1.9 2 2 2h1",
+            "M16 21h1a2 2 0 0 0 2-2v-5c0-1.1.9-2 2-2a2 2 0 0 1-2-2V5a2 2 0 0 0-2-2h-1",
+        ],
+    },
+    // cloud
+    { paths: ["M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"] },
+    // layers — diamond plate over a chevron
+    {
+        paths: [
+            "M12.41 2.13a2 2 0 0 0-.82 0L3.09 7a1 1 0 0 0 0 1.74l8.5 4.87a2 2 0 0 0 .82 0l8.5-4.87a1 1 0 0 0 0-1.74z",
+            "m16.02 12 5.48 3.13a1 1 0 0 1 0 1.74L13 21.74a2 2 0 0 1-2 0l-8.5-4.87a1 1 0 0 1 0-1.74L7.98 12",
+        ],
+    },
 ]
 
 function parseColor(color: string): [number, number, number] {
@@ -94,15 +135,30 @@ function makeRandom(seed: number) {
     }
 }
 
+const clamp01 = (t: number) => (t < 0 ? 0 : t > 1 ? 1 : t)
+const easeOut = (t: number) => 1 - Math.pow(1 - t, 3)
+const easeInOut = (t: number) =>
+    t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2
+
 /**
- * Sample `count` points spread evenly by arc length across an icon's subpaths,
- * allocating to each subpath in proportion to its length so density stays even
- * across a multi-stroke glyph like `</>`. Returns normalised 0..1 coordinates.
+ * Spread `count` dots through a soft band around an icon's subpaths.
+ *
+ * Points are walked by arc length (allocated to each subpath in proportion to
+ * its length so density stays even across a multi-stroke glyph like `</>`),
+ * jittered along the path so they never land on a lattice, then pushed off the
+ * path along its normal by a roughly-gaussian amount. Returns normalised
+ * 0..1 coordinates plus a 0..1 band depth: 1 on the outline, 0 at the band's
+ * edge. Depth drives dot size and alpha, which is what gives the glyph volume.
  *
  * Measuring with a real SVGPathElement means no hand-rolled point maths — the
  * failure mode that put two thirds of the old ribbon's particles off-canvas.
  */
-function sampleIcon(paths: string[], count: number): [number, number][] {
+function sampleIcon(
+    paths: string[],
+    count: number,
+    band: number,
+    seed: number
+): [number, number, number][] {
     if (typeof document === "undefined" || count <= 0) return []
     const NS = "http://www.w3.org/2000/svg"
     const svg = document.createElementNS(NS, "svg")
@@ -118,16 +174,43 @@ function sampleIcon(paths: string[], count: number): [number, number][] {
     })
     document.body.appendChild(svg)
 
-    let pts: [number, number][] = []
+    const rnd = makeRandom(seed)
+    /**
+     * Signed offset across the band, in [-1, 1]. A gaussian (the trick the
+     * scatter clouds use) leaves the outer band almost empty — measured, only
+     * ~4% of dots got past 0.65 — so the added width never reads. Raising a
+     * uniform to a power keeps a bias toward the outline while still giving
+     * the band edge real population: ~42% core, ~26% edge.
+     */
+    const offset = () => (rnd() < 0.5 ? -1 : 1) * Math.pow(rnd(), 1.4)
+    let pts: [number, number, number][] = []
     try {
         const lens = els.map((p) => p.getTotalLength())
         const total = lens.reduce((a, b) => a + b, 0)
-        if (total > 0) {
+        // a malformed `d` parses to a near-zero-length path; fall through to
+        // the scatter fallback rather than emitting a pile of dots at 0,0
+        if (total > 20) {
+            const sigma = band / 2
             for (let s = 0; s < els.length; s++) {
-                const share = Math.max(1, Math.round((lens[s] / total) * count))
+                const len = lens[s]
+                if (len <= 0) continue
+                const share = Math.max(1, Math.round((len / total) * count))
                 for (let i = 0; i < share; i++) {
-                    const pt = els[s].getPointAtLength((i / share) * lens[s])
-                    pts.push([pt.x / 24, pt.y / 24])
+                    const l = ((i + rnd()) / share) * len
+                    const pt = els[s].getPointAtLength(l)
+                    const a = els[s].getPointAtLength(Math.max(0, l - 0.35))
+                    const b = els[s].getPointAtLength(Math.min(len, l + 0.35))
+                    let tx = b.x - a.x
+                    let ty = b.y - a.y
+                    const tl = Math.sqrt(tx * tx + ty * ty) || 1
+                    tx /= tl
+                    ty /= tl
+                    const o = offset()
+                    pts.push([
+                        clamp01((pt.x - ty * o * sigma) / 24),
+                        clamp01((pt.y + tx * o * sigma) / 24),
+                        clamp01(1 - Math.abs(o)),
+                    ])
                 }
             }
         }
@@ -144,15 +227,15 @@ function sampleIcon(paths: string[], count: number): [number, number][] {
     return pts
 }
 
-const clamp01 = (t: number) => (t < 0 ? 0 : t > 1 ? 1 : t)
-const easeOut = (t: number) => 1 - Math.pow(1 - t, 3)
-const easeInOut = (t: number) =>
-    t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2
-
 /**
- * MorphField — the hero signature. A field of small, sharp black dots that
- * forms one of four designer-tool icons, disperses into a drifting cloud, then
- * forms the next, looping through all four.
+ * MorphField — the hero signature. A field of small, sharp dots that gathers
+ * into one of seven icons, disperses into a drifting cloud, then forms the
+ * next, looping through all seven.
+ *
+ * Icon dots scatter through a band either side of the glyph's outline rather
+ * than sitting on it, and each dot's size and alpha track how deep in that
+ * band it fell — that is where the sense of width and volume comes from. A
+ * hairline version of this shipped once and read as a solid drawn line.
  *
  * Motion is a direct eased lerp between anchor positions. It deliberately has
  * no velocity accumulator anywhere: a damped spring (`v += (target - p) * k;
@@ -164,17 +247,21 @@ const easeInOut = (t: number) =>
 export default function MorphField(props: MorphFieldProps) {
     const {
         dotColor = "#000000",
+        iconColor = "#000000",
         density = 4200,
         dotSize = 1.5,
-        ambient = 0.45,
+        ambient = 0.5,
         scale = 0.7,
-        form = 1.8,
-        hold = 2.2,
-        disperse = 1.6,
-        drift = 1,
+        spread = 1,
+        offsetY = -92,
+        form = 1.3,
+        hold = 1.6,
+        disperse = 1.1,
+        drift = 0.5,
         crisp = true,
         band = 0.2,
         fade = 0.2,
+        burst = 1,
         interactive = true,
     } = props
     const canvasRef = useRef<HTMLCanvasElement>(null)
@@ -189,6 +276,8 @@ export default function MorphField(props: MorphFieldProps) {
 
         const ink = parseColor(dotColor)
         const inkCss = `rgb(${ink[0]}, ${ink[1]}, ${ink[2]})`
+        const acc = parseColor(iconColor)
+        const accCss = `rgb(${acc[0]}, ${acc[1]}, ${acc[2]})`
         const dpr = Math.min(2, window.devicePixelRatio || 1)
         let width = 0
         let height = 0
@@ -209,8 +298,8 @@ export default function MorphField(props: MorphFieldProps) {
         let count = 0
         let shapeCount = 0
         let particles: Particle[] = []
-        /** normalised 0..1 points inside the icon's square box, per icon */
-        let iconPts: [number, number][][] = []
+        /** normalised 0..1 points + band depth inside the icon's box, per icon */
+        let iconPts: [number, number, number][][] = []
         /** normalised 0..1 points across the whole canvas, per icon */
         let scatterPts: [number, number][][] = []
         /** tighter cloud the never-forming ambient dots drift through */
@@ -218,10 +307,10 @@ export default function MorphField(props: MorphFieldProps) {
 
         function rebuild() {
             const area = Math.max(1, width * height)
-            const base = Math.max(900, Math.min(6000, Math.round(area / 300)))
+            const base = Math.max(420, Math.min(1600, Math.round(area / 1180)))
             const next = Math.max(
-                260,
-                Math.min(7000, Math.round((base * density) / 4200))
+                180,
+                Math.min(3000, Math.round((base * density) / 4200))
             )
             if (next === count) return
             count = next
@@ -230,7 +319,15 @@ export default function MorphField(props: MorphFieldProps) {
                 Math.round(count * (1 - Math.min(0.7, Math.max(0, ambient))))
             )
 
-            iconPts = ICONS.map((paths) => sampleIcon(paths, shapeCount))
+            const bandW = Math.max(0.05, BAND_UNITS * Math.max(0, spread))
+            iconPts = ICONS.map((ic, k) =>
+                sampleIcon(
+                    ic.paths,
+                    shapeCount,
+                    ic.band ?? bandW,
+                    9173 + k * 617
+                )
+            )
             // if path sampling is unavailable, fall back to scatter so the
             // field still animates instead of throwing
             if (iconPts.some((p) => p.length < shapeCount)) {
@@ -238,7 +335,7 @@ export default function MorphField(props: MorphFieldProps) {
                 iconPts = ICONS.map(() =>
                     Array.from(
                         { length: shapeCount },
-                        () => [r(), r()] as [number, number]
+                        () => [r(), r(), r()] as [number, number, number]
                     )
                 )
             }
@@ -247,11 +344,10 @@ export default function MorphField(props: MorphFieldProps) {
             // the dispersed state still has a core. Ambient dots spread evenly
             // across the whole canvas — a centre-weighted ambient cloud packs
             // itself into the icon's negative space and muddies the glyph.
-            const cloud = (seed: number, spread: number, centred: boolean) => {
+            const cloud = (seed: number, spr: number, centred: boolean) => {
                 const r = makeRandom(seed)
                 const bell = () => (r() + r() + r() - 1.5) / 1.5
-                const axis = () =>
-                    centred ? bell() * spread : (r() - 0.5) * spread
+                const axis = () => (centred ? bell() * spr : (r() - 0.5) * spr)
                 return Array.from({ length: count }, () => {
                     const x = 0.5 + axis()
                     const y = 0.5 + axis()
@@ -279,6 +375,7 @@ export default function MorphField(props: MorphFieldProps) {
                         freq: 0.18 + pr() * 0.24,
                         amp: 1.6 + pr() * 2.4,
                         alpha: 0.85 + pr() * 0.15,
+                        bg: 0.05 + pr() * 0.4,
                         shape: i < shapeCount,
                     }
                 )
@@ -329,12 +426,22 @@ export default function MorphField(props: MorphFieldProps) {
             window.addEventListener("mouseleave", onLeave)
         }
 
-        /** icon-box coords -> canvas px; the box is always square and centred */
-        function projectIcon(p: [number, number]): [number, number] {
+        /**
+         * The hero stack centres its content, but Hero Content carries 183px of
+         * bottom padding, so the headline actually sits 91.5px above the canvas
+         * centre. `offsetY` is in px, not a fraction, because that gap is a
+         * fixed px value and does not scale with viewport height.
+         */
+        function centreY(): number {
+            return height / 2 + offsetY
+        }
+
+        /** icon-box coords -> canvas px; the box is always square */
+        function projectIcon(p: [number, number, number]): [number, number] {
             const s = Math.min(width, height) * scale
             return [
                 width / 2 + (p[0] - 0.5) * s,
-                height / 2 + (p[1] - 0.5) * s,
+                centreY() + (p[1] - 0.5) * s,
             ]
         }
         function projectScatter(p: [number, number]): [number, number] {
@@ -342,12 +449,13 @@ export default function MorphField(props: MorphFieldProps) {
         }
 
         /**
-         * Dots fade across the headline band so black-on-black never costs the
-         * type its contrast. Smoothstep, so there is no visible edge.
+         * Dots fade across the headline band so the type never loses contrast.
+         * Centred on the same point as the icon — if only the icon moved, the
+         * fade would sit in the wrong place. Smoothstep, so there is no edge.
          */
         function bandAlpha(y: number): number {
             if (band <= 0 || fade <= 0) return 1
-            const d = Math.abs(y - height / 2) / (band * height)
+            const d = Math.abs(y - centreY()) / (band * height)
             if (d >= 1) return 1
             const s = d * d * (3 - 2 * d)
             const floor = Math.max(0, 1 - fade)
@@ -370,7 +478,9 @@ export default function MorphField(props: MorphFieldProps) {
         }
 
         function draw(now: number) {
-            if (!ctx) return
+            // `canvas` is narrowed above, but draw() is a hoisted declaration
+            // so TS re-widens it here; re-guard rather than assert
+            if (!ctx || !canvas) return
             // A rAF callback is handed its frame's start time, which can precede
             // the `performance.now()` captured when it was scheduled. Left
             // unclamped this made the icon index -1 and killed the loop.
@@ -409,16 +519,21 @@ export default function MorphField(props: MorphFieldProps) {
                         ? 3 - 2 * easeOut(raw)
                         : 1 + 2 * easeInOut(raw)
 
-            const size = Math.max(1, Math.round(dotSize * dpr))
             ctx.setTransform(1, 0, 0, 1, 0, 0)
             ctx.clearRect(0, 0, canvas.width, canvas.height)
-            ctx.fillStyle = inkCss
+            let curFill = ""
 
             const cycleRaw = u / cycle
+            const radius = Math.min(width, height) * 0.26
+            const peak = 72 * Math.max(0, burst)
 
             for (let i = 0; i < particles.length; i++) {
                 const p = particles[i]
                 let ax: number, ay: number
+                // 0..1 band depth: 1 on the glyph outline, 0 at the band edge.
+                // Dots that are not currently forming an icon fall back to
+                // their own `bg` so the dispersed cloud keeps the same texture.
+                let d = p.bg
 
                 if (!p.shape) {
                     // ambient dots never join the icon; they drift across the
@@ -429,23 +544,27 @@ export default function MorphField(props: MorphFieldProps) {
                     ax = a[0] + (b[0] - a[0]) * m
                     ay = a[1] + (b[1] - a[1]) * m
                 } else if (phaseName === "form") {
+                    const ip = iconPts[idx][i]
                     const a = projectScatter(scatterPts[prev][i])
-                    const b = projectIcon(iconPts[idx][i])
+                    const b = projectIcon(ip)
                     const m = easeOut(clamp01((raw - p.delay) / (1 - p.delay)))
                     ax = a[0] + (b[0] - a[0]) * m
                     ay = a[1] + (b[1] - a[1]) * m
+                    d = p.bg + (ip[2] - p.bg) * m
                 } else if (phaseName === "hold") {
-                    const b = projectIcon(iconPts[idx][i])
+                    const ip = iconPts[idx][i]
+                    const b = projectIcon(ip)
                     ax = b[0]
                     ay = b[1]
+                    d = ip[2]
                 } else if (phaseName === "disperse") {
-                    const a = projectIcon(iconPts[idx][i])
+                    const ip = iconPts[idx][i]
+                    const a = projectIcon(ip)
                     const b = projectScatter(scatterPts[idx][i])
-                    const m = easeInOut(
-                        clamp01((raw - p.delay) / (1 - p.delay))
-                    )
+                    const m = easeInOut(clamp01((raw - p.delay) / (1 - p.delay)))
                     ax = a[0] + (b[0] - a[0]) * m
                     ay = a[1] + (b[1] - a[1]) * m
+                    d = p.bg + (ip[2] - p.bg) * (1 - m)
                 } else {
                     const b = projectScatter(scatterPts[idx][i])
                     ax = b[0]
@@ -461,28 +580,47 @@ export default function MorphField(props: MorphFieldProps) {
                 p.y = ay
 
                 // cursor: an eased displacement that approaches its target
-                // monotonically, so it can never overshoot or spring back
+                // monotonically, so it can never overshoot or spring back.
+                // Attack is faster than release, which reads as a burst that
+                // settles gently — still monotonic in both directions.
                 let tox = 0
                 let toy = 0
+                let bw = 0
                 if (mouse.active) {
                     const dx = ax - mouse.x
                     const dy = ay - mouse.y
                     const dist = Math.sqrt(dx * dx + dy * dy)
-                    const radius = Math.min(width, height) * 0.16
                     if (dist < radius && dist > 0.01) {
-                        const f = (1 - dist / radius) * 26
+                        bw = Math.min(1, (1 - dist / radius) * 1.25)
+                        const f = bw * peak
                         tox = (dx / dist) * f
                         toy = (dy / dist) * f
                     }
                 }
-                p.ox += (tox - p.ox) * 0.08
-                p.oy += (toy - p.oy) * 0.08
+                const rate =
+                    tox * tox + toy * toy > p.ox * p.ox + p.oy * p.oy
+                        ? 0.2
+                        : 0.055
+                p.ox += (tox - p.ox) * rate
+                p.oy += (toy - p.oy) * rate
 
                 const px = ax + p.ox
                 const py = ay + p.oy
-                const alpha = p.alpha * bandAlpha(py)
+                const alpha = Math.min(
+                    1,
+                    p.alpha * (0.62 + 0.38 * d) * (1 + 0.55 * bw)
+                ) * bandAlpha(py)
                 if (alpha <= 0.015) continue
 
+                const size = Math.max(
+                    1,
+                    Math.round(dotSize * (0.78 + 0.44 * d) * (1 + 0.45 * bw) * dpr)
+                )
+                const wantFill = p.shape ? accCss : inkCss
+                if (wantFill !== curFill) {
+                    ctx.fillStyle = wantFill
+                    curFill = wantFill
+                }
                 ctx.globalAlpha = alpha
                 if (crisp) {
                     ctx.fillRect(
@@ -517,10 +655,13 @@ export default function MorphField(props: MorphFieldProps) {
         }
     }, [
         dotColor,
+        iconColor,
         density,
         dotSize,
         ambient,
         scale,
+        spread,
+        offsetY,
         form,
         hold,
         disperse,
@@ -528,6 +669,7 @@ export default function MorphField(props: MorphFieldProps) {
         crisp,
         band,
         fade,
+        burst,
         interactive,
         isStatic,
     ])
@@ -563,6 +705,11 @@ addPropertyControls(MorphField, {
         title: "Dots",
         defaultValue: "#000000",
     },
+    iconColor: {
+        type: ControlType.Color,
+        title: "Icon Dots",
+        defaultValue: "#000000",
+    },
     density: {
         type: ControlType.Number,
         title: "Density",
@@ -582,7 +729,7 @@ addPropertyControls(MorphField, {
     ambient: {
         type: ControlType.Number,
         title: "Ambient",
-        defaultValue: 0.45,
+        defaultValue: 0.5,
         min: 0,
         max: 0.7,
         step: 0.02,
@@ -595,10 +742,26 @@ addPropertyControls(MorphField, {
         max: 1,
         step: 0.02,
     },
+    spread: {
+        type: ControlType.Number,
+        title: "Spread",
+        defaultValue: 1,
+        min: 0.3,
+        max: 3,
+        step: 0.05,
+    },
+    offsetY: {
+        type: ControlType.Number,
+        title: "Offset Y",
+        defaultValue: -92,
+        min: -400,
+        max: 400,
+        step: 2,
+    },
     form: {
         type: ControlType.Number,
         title: "Form",
-        defaultValue: 1.8,
+        defaultValue: 1.3,
         min: 0.4,
         max: 6,
         step: 0.1,
@@ -606,7 +769,7 @@ addPropertyControls(MorphField, {
     hold: {
         type: ControlType.Number,
         title: "Hold",
-        defaultValue: 2.2,
+        defaultValue: 1.6,
         min: 0,
         max: 8,
         step: 0.1,
@@ -614,7 +777,7 @@ addPropertyControls(MorphField, {
     disperse: {
         type: ControlType.Number,
         title: "Disperse",
-        defaultValue: 1.6,
+        defaultValue: 1.1,
         min: 0.4,
         max: 6,
         step: 0.1,
@@ -622,7 +785,7 @@ addPropertyControls(MorphField, {
     drift: {
         type: ControlType.Number,
         title: "Drift",
-        defaultValue: 1,
+        defaultValue: 0.5,
         min: 0,
         max: 6,
         step: 0.1,
@@ -641,6 +804,14 @@ addPropertyControls(MorphField, {
         defaultValue: 0.2,
         min: 0,
         max: 1,
+        step: 0.05,
+    },
+    burst: {
+        type: ControlType.Number,
+        title: "Burst",
+        defaultValue: 1,
+        min: 0,
+        max: 2,
         step: 0.05,
     },
     crisp: {
